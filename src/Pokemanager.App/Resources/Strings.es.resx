@@ -5906,4 +5906,7 @@ Proyecto: {2}</value>
   <data name="Trainer_TagMegaTip" xml:space="preserve">
     <value>Lleva su propia megapiedra (u orbe, Kyogre y Groudon): es la mega del equipo y megaevoluciona en el combate.</value>
   </data>
+  <data name="Trainer_BuiltPosition" xml:space="preserve">
+    <value>en combate sale {0}.º</value>
+  </data>
 </root>

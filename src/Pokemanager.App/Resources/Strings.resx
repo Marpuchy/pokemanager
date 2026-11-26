@@ -5906,4 +5906,7 @@ Project: {2}</value>
   <data name="Trainer_TagMegaTip" xml:space="preserve">
     <value>Holds its own Mega Stone (or orb, Kyogre and Groudon): it is the team's mega and mega evolves in battle.</value>
   </data>
+  <data name="Trainer_BuiltPosition" xml:space="preserve">
+    <value>sent out {0}th in battle</value>
+  </data>
 </root>

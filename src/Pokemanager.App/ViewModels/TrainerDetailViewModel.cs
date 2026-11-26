@@ -354,9 +354,12 @@ public sealed class TrainerMemberViewModel : ObservableObject, IMonCard
     public bool IsGen7 => Generation == 7;
 
     /// <summary>"Pokémon 1", and the held item the ROM gives it when it has one (a Mega Stone, a Z-crystal…).</summary>
-    public string Header => BuiltMember is { Item: > 0 } m && m.Item < names.Items.Count
-        ? string.Format(Strings.Trainer_Slot, Slot + 1) + " · " + names.Items[m.Item]
-        : string.Format(Strings.Trainer_Slot, Slot + 1);
+    public string Header => string.Join(" · ", new[]
+    {
+        string.Format(Strings.Trainer_Slot, Slot + 1),
+        BuiltPosition is { } at ? string.Format(Strings.Trainer_BuiltPosition, at) : "",
+        BuiltMember is { Item: > 0 } m && m.Item < names.Items.Count ? names.Items[m.Item] : "",
+    }.Where(x => x != ""));
 
     /// <summary>
     /// Generation 6 trainers whose entries do not carry their own moves: what is written here is stored but the game
@@ -497,7 +500,28 @@ public sealed class TrainerMemberViewModel : ObservableObject, IMonCard
     // ------------------------------------------------------------------ as the build writes it (issue #2)
 
     /// <summary>This member as the ROM will have it, or null when the build changes nothing the card shows.</summary>
-    private TrainerMon? BuiltMember => built?.Invoke(trainer) is { } t && Slot < t.Count ? t.Team.ElementAt(Slot) : null;
+    /// <remarks>
+    /// The build may move Pokémon (the mega goes last), so the member is looked for by its species — the card stays the
+    /// stored slot its fields edit — and only a Pokémon the build replaced falls back to the same position (2026-11-26,
+    /// user: the card headed "Slowking" showed and edited Venusaur's gender, the Pokémon stored in that slot).
+    /// </remarks>
+    private TrainerMon? BuiltMember
+    {
+        get
+        {
+            if (built?.Invoke(trainer) is not { } t || Slot >= t.Count)
+                return null;
+            var team = t.Team.ToList();
+            int stored = SpeciesId;
+            // The n-th of this species in the stored team is the n-th of it in the built one.
+            int nth = Enumerable.Range(0, Slot).Count(i => session.GetInt(T, trainer, $"p{i + 1}.species") == stored);
+            var same = team.Where(m => m.Species == stored).ToList();
+            return nth < same.Count ? same[nth] : team[Slot];
+        }
+    }
+
+    /// <summary>Where the build puts this Pokémon (1-based), when it is not where it is stored.</summary>
+    public int? BuiltPosition => built?.Invoke(trainer) is { } t && BuiltMember is { } m && t.Team.ToList().IndexOf(m) is var i and >= 0 && i != Slot ? i + 1 : null;
 
     private string EntryName(int species, int form)
     {
