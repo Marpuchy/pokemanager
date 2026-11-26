@@ -85,6 +85,18 @@ public static class ModBuilder
                 outputs["romfs/" + layout.TrainerPokemon] = GARC.PackGARC(teamFiles, teams.Version, teams.ContentPadding).Data;
             }
         }
+        // The mod's new moves turn into the Z-move of their own type, with the game's Z power (ModZMoves).
+        if (data.IsExpanded && data.Title.Generation() == 7 && layout.MovesPacked && session.Layers.Has(layout.Moves))
+        {
+            var garc = BuiltOrRead(session, outputs, layout.Moves);
+            byte[][] files = garc.Files;
+            byte[][] moves = Mini.UnpackMini(files[0], "WD");
+            if (ModZMoves.Fix(moves, EditedIds(session.Project.Edits, GameTables.Moves)) > 0)
+            {
+                files[0] = Mini.PackMini(moves, "WD");
+                outputs["romfs/" + layout.Moves] = GARC.PackGARC(files, garc.Version, garc.ContentPadding).Data;
+            }
+        }
         if (data.Title.Generation() == 7 && layout.Statics.Length > 0 && session.Layers.Has(layout.Statics))
         {
             var statics = BuiltOrRead(session, outputs, layout.Statics);

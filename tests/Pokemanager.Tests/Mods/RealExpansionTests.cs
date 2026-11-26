@@ -323,6 +323,34 @@ public sealed class RealExpansionTests
     }
 
     /// <summary>
+    /// The mod's new damaging moves turn into their own type's Z-move with the game's Z power (2026-11-26, user); the
+    /// game's own moves stay as they are.
+    /// </summary>
+    [Fact]
+    public void ModZMoves_EveryNewMoveHasItsTypesZMove()
+    {
+        Assert.SkipWhen(Paths() is null, "POKEMANAGER_USUM_DUMP / POKEMANAGER_MOD_LIBRARY are not set.");
+        var (_, session) = Open(withMod: true);
+        var data = session.Current;
+        byte[][] files = [.. Pokemanager.Model.Data.GameData.ReadFiles(session.Layers, data.Layout.Moves)];
+        byte[][] moves = pk3DS.Core.CTR.Mini.UnpackMini(files[0], "WD");
+        var before = moves.Select(m => (byte[])m.Clone()).ToArray();
+        Assert.True(ModZMoves.Fix(moves, new HashSet<int>()) > 50);
+        Assert.Equal(0, ModZMoves.Fix(moves, new HashSet<int>()));
+        for (int id = 1; id <= ModZMoves.LastGameMove; id++)
+            Assert.Equal(before[id], moves[id]);
+        var grass = new pk3DS.Core.Structures.Move7(moves[778]); // a Grass move the mod pointed at the Ground Z-move
+        Assert.Equal(622 + 2 * 11, grass.ZMove);
+        Assert.Equal(160, grass.ZPower);
+        for (int id = ModZMoves.LastGameMove + 1; id < moves.Length; id++)
+        {
+            var m = new pk3DS.Core.Structures.Move7(moves[id]);
+            if (m.Category > 0 && m.Power > 0)
+                Assert.Equal(622 + 2 * m.Type, m.ZMove);
+        }
+    }
+
+    /// <summary>
     /// No starter of a line the mod hangs on as an opponent (2026-11-26, user: the rival carries it all game): Starly and
     /// Slowpoke are such lines, and the mega starters drawn for any seed are none of them.
     /// </summary>
