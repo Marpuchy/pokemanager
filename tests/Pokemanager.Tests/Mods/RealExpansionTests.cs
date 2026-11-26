@@ -323,27 +323,31 @@ public sealed class RealExpansionTests
     }
 
     /// <summary>
-    /// A kahuna's grand trial keeps the crystal on the last Pokémon, as the game ships it, and the mega just before it
-    /// (2026-11-26, user: Nanu hung sending out a Slowking with the crystal while the last one had a Mega Stone).
+    /// A kahuna's grand trial carries its mega and never a Z-crystal (2026-11-26, user: "forget the Z, only the mega").
     /// </summary>
     [Fact]
-    public void BattleSafety_AKahunasGrandTrial_HasTheCrystalOnTheLast()
+    public void BattleSafety_AKahunasGrandTrial_HasItsMegaAndNoCrystal()
     {
         Assert.SkipWhen(Paths() is null, "POKEMANAGER_USUM_DUMP / POKEMANAGER_MOD_LIBRARY are not set.");
         var (_, session) = Open(withMod: true);
         var data = session.Current;
-        var stored = data.Trainers[154];
-        var nanu = Trainer.Read(data.Title, stored.WriteData().ToArray(), stored.WriteTeam().ToArray());
+        Trainer Nanu()
+        {
+            var stored = data.Trainers[154];
+            return Trainer.Read(data.Title, stored.WriteData().ToArray(), stored.WriteTeam().ToArray());
+        }
         var items = new TrainerBattleItems();
         items.Boss.MegaFromLevel = 1;
-        items.Boss.ZFromLevel = 1;
-        BattleSafety.FixOne(data, nanu, items.Boss, 154);
-        var team = nanu.Team.ToList();
-        Assert.Equal(791, team[^1].Item); // Darkinium Z, the one Nanu's grand trial is written for
-        Assert.Contains(Enumerable.Range(0, 4).Select(i => team[^1].GetMove(i)),
-            m => m > 0 && data.Moves[m].Type == 16 && data.Moves[m].Category != 0); // a Dark move to turn into the Z-move
-        Assert.True(BattleSafety.IsOwnStone(data, team[^2].Species, team[^2].Item), $"before last: {team[^2].Species} holds {team[^2].Item}");
-        Assert.Single(team, m => BattleSafety.IsZCrystal(m.Item));
+        var withMega = Nanu();
+        BattleSafety.FixOne(data, withMega, items.Boss, 154);
+        var team = withMega.Team.ToList();
+        Assert.True(BattleSafety.IsOwnStone(data, team[^1].Species, team[^1].Item), $"last: {team[^1].Species} holds {team[^1].Item}");
+        Assert.DoesNotContain(team, m => BattleSafety.IsZCrystal(m.Item));
+
+        items.Boss.MegaFromLevel = 100;
+        var below = Nanu();
+        BattleSafety.FixOne(data, below, items.Boss, 154);
+        Assert.DoesNotContain(below.Team, m => BattleSafety.IsZCrystal(m.Item));
     }
 
     /// <summary>
@@ -444,11 +448,11 @@ public sealed class RealExpansionTests
             if (kind == TrainerDifficulty.Boss)
             {
                 // A kahuna's grand trial: the crystal on the last one, the mega just before it (2026-11-26).
+                // A kahuna's grand trial: the mega and never a crystal (2026-11-26).
                 bool kahuna = id is 23 or 90 or 154 or 497;
-                var megaHolder = kahuna && trainer.Count >= 2 ? trainer.Team.ElementAt(trainer.Count - 2) : trainer.Team.Last();
-                Assert.True(high ? megas == 1 && stones.Contains(megaHolder.Item) : megas == 0, $"boss {id} mega");
-                Assert.True(trainer.Count < 2 || crystals == 1, $"boss {id} crystal");
-                Assert.True(kahuna == BattleSafety.IsZCrystal(trainer.Team.Last().Item) || trainer.Count < 2, $"boss {id} crystal on the last");
+                Assert.True(high ? megas == 1 && stones.Contains(trainer.Team.Last().Item) : megas == 0, $"boss {id} mega");
+                Assert.True(trainer.Count < 2 || crystals == (kahuna ? 0 : 1), $"boss {id} crystal");
+                Assert.False(BattleSafety.IsZCrystal(trainer.Team.Last().Item), $"boss {id} crystal on the last");
             }
         }
     }

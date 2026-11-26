@@ -274,10 +274,12 @@ public static class BattleSafety
         int level = ruleLevel ?? trainer.Team.Last().Level;
         bool mega = rule.MegaAt(level);
         bool zCrystal = rule.ZAt(level) && trainer.Count >= 2;
-        // A kahuna's grand trial is scripted around the Z-move of the last Pokémon, as the game ships it: there the
-        // crystal stays on the last one and the mega goes just before it (2026-11-26, user: Nanu hung sending out the
-        // Slowking that held the crystal while the last one held a Mega Stone; Hala hung the same way before).
-        bool zLast = zCrystal && trainer.Count >= 2 && KahunaGrandTrials(data.Title).Contains(id);
+        // A kahuna's grand trial carries no Z-crystal, only its mega (2026-11-26, user: "forget the Z, only the mega",
+        // after Nanu hung twice sending out the crystal's holder while another one held a Mega Stone — Hala before him —
+        // though Hau used both in an ordinary battle).
+        if (KahunaGrandTrials(data.Title).Contains(id))
+            zCrystal = false;
+        const bool zLast = false;
 
         // 1. Out of battle-only and totem forms; a mega form becomes its Pokémon, holding its stone when it may mega evolve.
         foreach (var mon in Team())
