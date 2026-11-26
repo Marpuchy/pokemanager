@@ -1400,6 +1400,33 @@ public class Gen7RomHandler extends Abstract3DSRomHandler {
         return starters.stream().map(pk -> pk.pkmn).collect(Collectors.toList());
     }
 
+    /**
+     * Whether the player may get no legendary at all (Pokemanager, 2026-11-26, user: "with legendaries banned, mythicals
+     * and all, none in trades, routes or any way the player can get one", after a trade gave an Enamorus). Set by the
+     * launcher from UPR's "no legendaries in the wild"; UPR itself only keeps them out of the wild.
+     */
+    private static boolean pmNoLegendaries() {
+        return Boolean.getBoolean("pokemanager.noLegendaries");
+    }
+
+    /**
+     * A Pokemon that is not legendary, mythical or an Ultra Beast for one that is: one of the 5 nearest in base stat
+     * total, drawn with its own Random so nothing after it changes.
+     */
+    private Pokemon pmNotLegendary(Pokemon original, long key, Collection<Pokemon> exclude) {
+        List<Pokemon> pool = mainPokemonList != null ? mainPokemonList : getPokemon();
+        int target = original.bstForPowerLevels();
+        List<Pokemon> candidates = new ArrayList<>();
+        for (Pokemon pk : pool) {
+            if (pk == null || pk.number <= 0 || pk.formeNumber > 0 || pk.isLegendary() || exclude.contains(pk)) continue;
+            candidates.add(pk);
+        }
+        if (candidates.isEmpty()) return original;
+        candidates.sort(Comparator.comparingInt((Pokemon pk) -> Math.abs(pk.bstForPowerLevels() - target)).thenComparingInt(pk -> pk.number));
+        List<Pokemon> nearest = candidates.subList(0, Math.min(5, candidates.size()));
+        return nearest.get(pmRandom(key).nextInt(nearest.size()));
+    }
+
     /** Evolutions still to come below this one (0 for a final stage). */
     private static int pmStagesLeft(Pokemon pk, int depth) {
         int most = 0;
@@ -1418,19 +1445,20 @@ public class Gen7RomHandler extends Abstract3DSRomHandler {
         Set<Integer> banned = new HashSet<>();
         for (String part : System.getProperty("pokemanager.unsafeStarters", "").split(","))
             if (!part.isBlank()) banned.add(Integer.parseInt(part.trim()));
-        if (banned.isEmpty()) return;
+        if (banned.isEmpty() && !pmNoLegendaries()) return;
         List<Pokemon> pool = mainPokemonList != null ? mainPokemonList : getPokemon();
         for (int i = 0; i < starters.size(); i++) {
             Pokemon starter = starters.get(i);
             Pokemon base = starter.baseForme != null ? starter.baseForme : starter;
-            if (!banned.contains(base.number)) continue;
+            boolean legendary = pmNoLegendaries() && base.isLegendary();
+            if (!banned.contains(base.number) && !legendary) continue;
             int left = pmStagesLeft(base, 0);
             boolean first = base.evolutionsTo == null || base.evolutionsTo.isEmpty();
             List<Pokemon> candidates = new ArrayList<>();
             for (Pokemon pk : pool) {
                 if (pk == null || pk.number <= 0 || pk.formeNumber > 0 || banned.contains(pk.number) || starters.contains(pk)) continue;
                 if (pmStagesLeft(pk, 0) != left || (pk.evolutionsTo == null || pk.evolutionsTo.isEmpty()) != first) continue;
-                if (pk.isLegendary() != base.isLegendary()) continue;
+                if (legendary ? pk.isLegendary() : pk.isLegendary() != base.isLegendary()) continue;
                 candidates.add(pk);
             }
             if (candidates.isEmpty()) continue;
@@ -2650,6 +2678,16 @@ public class Gen7RomHandler extends Abstract3DSRomHandler {
                 int k = 0;
                 for (StaticEncounter se : staticPokemon) pmStatic(se, (4L << 40) + k++);
             }
+            if (pmNoLegendaries()) {
+                // Gifts and fixed encounters the player can catch (totems and allies are not in this list).
+                int k = 0;
+                for (StaticEncounter se : staticPokemon) {
+                    k++;
+                    if (se.pkmn == null || !se.pkmn.isLegendary()) continue;
+                    se.pkmn = pmNotLegendary(se.pkmn, (5L << 40) + k, Collections.emptyList());
+                    se.forme = 0;
+                }
+            }
             GARCArchive staticGarc = readGARC(romEntry.getFile("StaticPokemon"), true);
             List<Integer> skipIndices =
                     Arrays.stream(romEntry.arrayEntries.get("TotemPokemonIndices")).boxed().collect(Collectors.toList());
@@ -3759,6 +3797,8 @@ public class Gen7RomHandler extends Abstract3DSRomHandler {
             int numberOfIngameTrades = tradesFile.length / 0x34;
             for (int i = 0; i < numberOfIngameTrades; i++) {
                 IngameTrade trade = trades.get(i);
+                if (pmNoLegendaries() && trade.givenPokemon != null && trade.givenPokemon.isLegendary())
+                    trade.givenPokemon = pmNotLegendary(trade.givenPokemon, (6L << 40) + i, Collections.emptyList());
                 int offset = i * 0x34;
                 Pokemon givenPokemon = trade.givenPokemon;
                 int forme = 0;

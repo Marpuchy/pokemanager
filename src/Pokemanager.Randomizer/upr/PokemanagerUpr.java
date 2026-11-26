@@ -109,6 +109,9 @@ public class PokemanagerUpr {
         PrintStream log = new PrintStream(logBytes, false, "UTF-8");
         ResourceBundle bundle = ResourceBundle.getBundle("com/dabomstew/pkrandom/newgui/Bundle");
 
+        // No legendary the player can get anywhere when they are kept out of the wild (2026-11-26, user): trades,
+        // gifts, fixed encounters and starters too (the patched Gen7RomHandler reads it).
+        System.setProperty("pokemanager.noLegendaries", Boolean.toString(settings.isBlockWildLegendaries()));
         new Randomizer(settings, handler, bundle, true).randomize(new File(output).getAbsolutePath(), log, seed);
         log.close();
         Files.write(new File(logPath).toPath(), logBytes.toByteArray());
