@@ -388,7 +388,8 @@ public sealed class RealExpansionTests
         Assert.SkipWhen(Paths() is null, "POKEMANAGER_USUM_DUMP / POKEMANAGER_MOD_LIBRARY are not set.");
         var (_, session) = Open(withMod: true);
         var data = session.Current;
-        const int Staraptor = 398;
+        // Venusaur: a game mega the mod left alone (Staraptor, the mod's, is now kept out of opponents' teams).
+        const int Staraptor = 3;
         Assert.Contains((Staraptor, 1), data.MegaForms);
         int staraptorite = data.MegaStoneByForm[(Staraptor, 1)];
         Assert.NotEqual(0, staraptorite);
@@ -434,6 +435,13 @@ public sealed class RealExpansionTests
         // crystal, ordinary ones neither.
         BattleSafety.FixTrainers(data, data.Title, records, teams, new TrainerBattleItems());
         var stones = data.MegaStones.ToHashSet();
+        // 2026-11-26: no opponent carries a species the mod hangs on when an opponent sends it out.
+        for (int id = 1; id < records.Length; id++)
+        {
+            var t = Trainer.Read(data.Title, records[id], teams[id]);
+            if (!t.Unreadable)
+                Assert.DoesNotContain(t.Team, m => BattleSafety.ExpansionOpponentUnsafe.Contains(m.Species));
+        }
         for (int id = 1; id < records.Length; id++)
         {
             var trainer = Trainer.Read(data.Title, records[id], teams[id]);

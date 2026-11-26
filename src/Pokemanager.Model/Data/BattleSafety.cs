@@ -294,6 +294,9 @@ public static class BattleSafety
         if (byHand)
             return touched;
 
+        // 1b. No species the USUM Expansion mod hangs on when an opponent sends it out (2026-11-26).
+        touched += ReplaceHanging(data, trainer, stones, id);
+
         // 2. One mega, the last Pokémon, always there when the rule says so: one of the team that can mega evolve gets
         // its stone, or else the last Pokémon becomes one that can. Otherwise no Mega Stone at all.
         bool OwnStone(TrainerMon m) => ownStones.TryGetValue(m.Species, out var own) && own.Contains(m.Item);
@@ -472,10 +475,67 @@ public static class BattleSafety
         int target = Bst(last.Species, last.Form);
         var candidates = ownStones.Keys
             .Where(s => s > 0 && s < data.Personal.Length && s <= data.LastSpecies && !Legendaries.Contains(s)
-                        && team.All(m => m.Species != s))
+                        && team.All(m => m.Species != s)
+                        // Not one of the mod's megas that hang as an opponent sends them out (Staraptor, Golurk…).
+                        && !(AvoidsUnsafeSpecies(data) && ExpansionOpponentUnsafe.Contains(s)))
             .OrderBy(s => Math.Abs(Bst(s, 0) - target)).ThenBy(s => s)
             .Take(5).ToList();
         return candidates.Count == 0 ? null : candidates[id % candidates.Count];
+    }
+
+    /// <summary>
+    /// Species an opponent cannot send out in a game with the USUM Expansion mod (2026-11-26, user: Nanu's Slowking and
+    /// Hala's Staraptor hung the battle as they came out, every time; the same Pokémon in the player's party battle fine).
+    /// Measured with the Citra wait tree while it hung: the game keeps running its frame updates, no thread is stuck
+    /// and nothing fails — the battle waits for an event that never comes, as the mod's author describes for Ogerpon's
+    /// form change. The two have in common what 45 species share: the mod gave them new forms <b>and</b> changed their
+    /// own model (the shader part of the first file of their model unit in <c>a/0/9/4</c>), measured by comparing the
+    /// mod's model archive (2026-10-17, the newest) with the user's original Ultra Sun one; Chandelure got new forms with
+    /// its model untouched and an opponent sent it out fine. None of them is put in an opponent's team; the player's
+    /// own Pokémon and wild ones are not affected. Only for an expanded Ultra Sun/Ultra Moon (the mod is the only thing
+    /// that expands them).
+    /// </summary>
+    public static readonly IReadOnlySet<int> ExpansionOpponentUnsafe = new HashSet<int>
+    {
+        26, 36, 52, 58, 59, 71, 79, 80, 83, 101, 121, 122, 128, 144, 145, 149, 154, 157, 160, 199, 215, 222, 263, 359,
+        398, 445, 448, 484, 491, 500, 503, 530, 545, 549, 554, 555, 560, 562, 571, 623, 628, 652, 655, 689, 701,
+    };
+
+    /// <summary>Whether this game's opponents must avoid <see cref="ExpansionOpponentUnsafe"/>.</summary>
+    public static bool AvoidsUnsafeSpecies(GameData data) => data.IsExpanded && data.Title.Family() == Dump.GameFamily.USUM;
+
+    /// <summary>Each team member of an unsafe species becomes the nearest safe one in strength (legendary for legendary).</summary>
+    private static int ReplaceHanging(GameData data, Trainer trainer, HashSet<int> stones, int id)
+    {
+        if (!AvoidsUnsafeSpecies(data))
+            return 0;
+        var index = PersonalIndex.Of(data);
+        int Bst(int species, int form)
+        {
+            int row = index.Row(species, form);
+            return row >= 0 && row < data.Personal.Length ? data.Personal[row].BST : 0;
+        }
+        int changed = 0, slot = 0;
+        foreach (var mon in trainer.Team.ToList())
+        {
+            slot++;
+            if (!ExpansionOpponentUnsafe.Contains(mon.Species))
+                continue;
+            var team = trainer.Team.ToList();
+            bool legendary = Legendaries.Contains(mon.Species);
+            int target = Bst(mon.Species, mon.Form);
+            var candidates = Enumerable.Range(1, Math.Min(data.LastSpecies, data.Personal.Length - 1))
+                .Where(s => !ExpansionOpponentUnsafe.Contains(s) && Legendaries.Contains(s) == legendary
+                            && team.All(m => m.Species != s) && Bst(s, 0) > 0)
+                .OrderBy(s => Math.Abs(Bst(s, 0) - target)).ThenBy(s => s)
+                .Take(5).ToList();
+            if (candidates.Count == 0)
+                continue;
+            int item = stones.Contains(mon.Item) ? 0 : mon.Item;
+            Become(data, trainer, mon, candidates[(id * 7 + slot) % candidates.Count], item);
+            changed++;
+        }
+        return changed;
     }
 
     /// <summary>Turns a team member into another Pokémon at the same level, holding its stone, with its own moves.</summary>
