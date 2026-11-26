@@ -323,10 +323,11 @@ public sealed class RealExpansionTests
     }
 
     /// <summary>
-    /// A kahuna's grand trial carries its mega and never a Z-crystal (2026-11-26, user: "forget the Z, only the mega").
+    /// A kahuna's grand trial carries its mega last and the crystal of its holder's best move on another one
+    /// (2026-11-26, user: "best move's crystal", once the hang turned out to be the mod's Slowking).
     /// </summary>
     [Fact]
-    public void BattleSafety_AKahunasGrandTrial_HasItsMegaAndNoCrystal()
+    public void BattleSafety_AKahunasGrandTrial_HasItsMegaAndACrystal()
     {
         Assert.SkipWhen(Paths() is null, "POKEMANAGER_USUM_DUMP / POKEMANAGER_MOD_LIBRARY are not set.");
         var (_, session) = Open(withMod: true);
@@ -342,12 +343,13 @@ public sealed class RealExpansionTests
         BattleSafety.FixOne(data, withMega, items.Boss, 154);
         var team = withMega.Team.ToList();
         Assert.True(BattleSafety.IsOwnStone(data, team[^1].Species, team[^1].Item), $"last: {team[^1].Species} holds {team[^1].Item}");
-        Assert.DoesNotContain(team, m => BattleSafety.IsZCrystal(m.Item));
+        Assert.Equal(1, team.Count(m => BattleSafety.IsZCrystal(m.Item)));
+        Assert.False(BattleSafety.IsZCrystal(team[^1].Item));
 
         items.Boss.MegaFromLevel = 100;
         var below = Nanu();
         BattleSafety.FixOne(data, below, items.Boss, 154);
-        Assert.DoesNotContain(below.Team, m => BattleSafety.IsZCrystal(m.Item));
+        Assert.Equal(1, below.Team.Count(m => BattleSafety.IsZCrystal(m.Item)));
     }
 
     /// <summary>
@@ -360,7 +362,7 @@ public sealed class RealExpansionTests
         Assert.SkipWhen(Paths() is null, "POKEMANAGER_USUM_DUMP / POKEMANAGER_MOD_LIBRARY are not set.");
         var (_, session) = Open(withMod: true);
         var data = session.Current;
-        var stored = data.Trainers[138]; // Guzma (a kahuna keeps the crystal on the last one)
+        var stored = data.Trainers[138]; // Guzma
         var hala = Trainer.Read(data.Title, stored.WriteData().ToArray(), stored.WriteTeam().ToArray());
         var before = hala.Team.Select(m => (m.Species, m.Level)).ToList();
         var rules = new TrainerRerollRules(SimilarStrength: true, NoLegendaries: true, KeepTheme: true, FullyEvolvedFrom: null, NoEarlyWonderGuard: true);
@@ -455,11 +457,8 @@ public sealed class RealExpansionTests
                 Assert.Equal((0, 0), (megas, crystals));
             if (kind == TrainerDifficulty.Boss)
             {
-                // A kahuna's grand trial: the crystal on the last one, the mega just before it (2026-11-26).
-                // A kahuna's grand trial: the mega and never a crystal (2026-11-26).
-                bool kahuna = id is 23 or 90 or 154 or 497;
                 Assert.True(high ? megas == 1 && stones.Contains(trainer.Team.Last().Item) : megas == 0, $"boss {id} mega");
-                Assert.True(trainer.Count < 2 || crystals == (kahuna ? 0 : 1), $"boss {id} crystal");
+                Assert.True(trainer.Count < 2 || crystals == 1, $"boss {id} crystal");
                 Assert.False(BattleSafety.IsZCrystal(trainer.Team.Last().Item), $"boss {id} crystal on the last");
             }
         }

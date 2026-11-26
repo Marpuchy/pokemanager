@@ -274,11 +274,9 @@ public static class BattleSafety
         int level = ruleLevel ?? trainer.Team.Last().Level;
         bool mega = rule.MegaAt(level);
         bool zCrystal = rule.ZAt(level) && trainer.Count >= 2;
-        // A kahuna's grand trial carries no Z-crystal, only its mega (2026-11-26, user: "forget the Z, only the mega",
-        // after Nanu hung twice sending out the crystal's holder while another one held a Mega Stone — Hala before him —
-        // though Hau used both in an ordinary battle).
-        if (KahunaGrandTrials(data.Title).Contains(id))
-            zCrystal = false;
+        // A kahuna's grand trial is a boss like any other: its mega last and the crystal of its holder's best move on
+        // another one (2026-11-26, user: "best move's crystal" — the hang was the mod's Slowking, not the Z; for a while
+        // they carried only the mega).
         const bool zLast = false;
 
         // 1. Out of battle-only and totem forms; a mega form becomes its Pokémon, holding its stone when it may mega evolve.
