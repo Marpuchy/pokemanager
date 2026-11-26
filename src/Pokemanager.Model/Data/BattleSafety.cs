@@ -179,6 +179,17 @@ public static class BattleSafety
         return result;
     }
 
+    /// <summary>
+    /// The kahunas' grand trials, whose battle is scripted around the last Pokémon's Z-move: Hala, Olivia, Nanu and Hapu
+    /// in Ultra Sun/Ultra Moon (the trainers whose crystals the level cap plan already waits for). Sun/Moon's are not
+    /// known here (no ROM to check), so nothing changes for them.
+    /// </summary>
+    private static IReadOnlySet<int> KahunaGrandTrials(Dump.GameTitle title) =>
+        title.Family() == Dump.GameFamily.USUM ? UsumGrandTrials : EmptyIds;
+
+    private static readonly HashSet<int> UsumGrandTrials = [23, 90, 154, 497];
+    private static readonly HashSet<int> EmptyIds = [];
+
     /// <summary>Kyogre and Groudon: their orb makes them revert to their primal form in battle, as a stone mega evolves.</summary>
     private static readonly (int Species, int Orb)[] Primals = [(382, 535), (383, 534)];
 
@@ -228,6 +239,10 @@ public static class BattleSafety
         int level = ruleLevel ?? trainer.Team.Last().Level;
         bool mega = rule.MegaAt(level);
         bool zCrystal = rule.ZAt(level) && trainer.Count >= 2;
+        // A kahuna's grand trial is scripted around the Z-move of the last Pokémon, as the game ships it: there the
+        // crystal stays on the last one and the mega goes just before it (2026-11-26, user: Nanu hung sending out the
+        // Slowking that held the crystal while the last one held a Mega Stone; Hala hung the same way before).
+        bool zLast = zCrystal && trainer.Count >= 2 && KahunaGrandTrials(data.Title).Contains(id);
 
         // 1. Out of battle-only and totem forms; a mega form becomes its Pokémon, holding its stone when it may mega evolve.
         foreach (var mon in Team())
@@ -286,9 +301,10 @@ public static class BattleSafety
             }
         }
         int last = team.Count - 1;
-        if (megaSlot >= 0 && megaSlot != last)
+        int megaTarget = zLast ? last - 1 : last;
+        if (megaSlot >= 0 && megaSlot != megaTarget)
         {
-            trainer.Swap(megaSlot, last);
+            trainer.Swap(megaSlot, megaTarget);
             touched++;
         }
 
@@ -311,13 +327,20 @@ public static class BattleSafety
             // A Pokémon's own crystal stays only on that Pokémon (it turns one of its moves into its Z-move); on anyone
             // else it is useless, so a type crystal takes its place.
             // The last Pokémon never keeps one, so its own crystal gives way to a type crystal on another.
-            if (crystal is not (0 or (>= 776 and <= 793)) && (z == last || OwnCrystal(data, team[z]) != crystal))
+            if (crystal is not (0 or (>= 776 and <= 793)) && ((z == last && !zLast) || OwnCrystal(data, team[z]) != crystal))
                 crystal = 0;
+            if (zLast && crystal is not (0 or (>= 776 and <= 793)) && z != last)
+                crystal = 0; // a kahuna's last Pokémon holds the crystal: someone else's own one is no use there
             bool typeCrystal = crystal is 0 or (>= 776 and <= 793);
-            // Looking back from where it was first, then forward; never the last Pokémon.
+            // Looking back from where it was first, then forward; never the last Pokémon. For a kahuna: the last one
+            // first, then back from it, never the mega.
             int start = Math.Min(z < 0 ? last - 1 : z, last - 1);
+            int megaAt = team.FindIndex(OwnStone);
+            var order = zLast
+                ? new[] { last }.Concat(Enumerable.Range(0, last).Reverse()).Where(slot => slot != megaAt)
+                : Enumerable.Range(0, start + 1).Reverse().Concat(Enumerable.Range(start + 1, Math.Max(0, last - 1 - start)));
             int holder = -1;
-            foreach (int slot in Enumerable.Range(0, start + 1).Reverse().Concat(Enumerable.Range(start + 1, Math.Max(0, last - 1 - start))))
+            foreach (int slot in order)
                 if (!typeCrystal || UsableCrystal(data, team[slot]) is not null)
                 {
                     holder = slot;

@@ -280,7 +280,7 @@ public sealed class RealExpansionTests
         Assert.SkipWhen(Paths() is null, "POKEMANAGER_USUM_DUMP / POKEMANAGER_MOD_LIBRARY are not set.");
         var (_, session) = Open(withMod: true);
         var data = session.Current;
-        var stored = data.Trainers[23];
+        var stored = data.Trainers[138];
         var hala = Trainer.Read(data.Title, stored.WriteData().ToArray(), stored.WriteTeam().ToArray());
         var team = hala.Team.ToList();
         foreach (var m in team)
@@ -292,7 +292,7 @@ public sealed class RealExpansionTests
         team[0].Species = 382; // Kyogre, first
         var items = new TrainerBattleItems();
         items.Boss.MegaFromLevel = 1;
-        BattleSafety.FixOne(data, hala, items.Boss, 23);
+        BattleSafety.FixOne(data, hala, items.Boss, 138);
         var fixedTeam = hala.Team.ToList();
         Assert.Equal(382, fixedTeam[^1].Species);
         Assert.Equal(535, fixedTeam[^1].Item);
@@ -305,7 +305,7 @@ public sealed class RealExpansionTests
         Assert.SkipWhen(Paths() is null, "POKEMANAGER_USUM_DUMP / POKEMANAGER_MOD_LIBRARY are not set.");
         var (_, session) = Open(withMod: true);
         var data = session.Current;
-        var stored = data.Trainers[23];
+        var stored = data.Trainers[138];
         var hala = Trainer.Read(data.Title, stored.WriteData().ToArray(), stored.WriteTeam().ToArray());
         foreach (var m in hala.Team)
         {
@@ -316,10 +316,32 @@ public sealed class RealExpansionTests
         hala.Team.First().Species = 150; // Mewtwo, first
         var items = new TrainerBattleItems();
         items.Boss.MegaFromLevel = 1;
-        BattleSafety.FixOne(data, hala, items.Boss, 23);
+        BattleSafety.FixOne(data, hala, items.Boss, 138);
         var fixedTeam = hala.Team.ToList();
         Assert.Equal(150, fixedTeam[^1].Species);
         Assert.True(BattleSafety.IsOwnStone(data, 150, fixedTeam[^1].Item), $"item {fixedTeam[^1].Item}");
+    }
+
+    /// <summary>
+    /// A kahuna's grand trial keeps the crystal on the last Pokémon, as the game ships it, and the mega just before it
+    /// (2026-11-26, user: Nanu hung sending out a Slowking with the crystal while the last one had a Mega Stone).
+    /// </summary>
+    [Fact]
+    public void BattleSafety_AKahunasGrandTrial_HasTheCrystalOnTheLast()
+    {
+        Assert.SkipWhen(Paths() is null, "POKEMANAGER_USUM_DUMP / POKEMANAGER_MOD_LIBRARY are not set.");
+        var (_, session) = Open(withMod: true);
+        var data = session.Current;
+        var stored = data.Trainers[154];
+        var nanu = Trainer.Read(data.Title, stored.WriteData().ToArray(), stored.WriteTeam().ToArray());
+        var items = new TrainerBattleItems();
+        items.Boss.MegaFromLevel = 1;
+        items.Boss.ZFromLevel = 1;
+        BattleSafety.FixOne(data, nanu, items.Boss, 154);
+        var team = nanu.Team.ToList();
+        Assert.True(BattleSafety.IsZCrystal(team[^1].Item), $"last holds {team[^1].Item}");
+        Assert.True(BattleSafety.IsOwnStone(data, team[^2].Species, team[^2].Item), $"before last: {team[^2].Species} holds {team[^2].Item}");
+        Assert.Single(team, m => BattleSafety.IsZCrystal(m.Item));
     }
 
     /// <summary>
@@ -332,7 +354,7 @@ public sealed class RealExpansionTests
         Assert.SkipWhen(Paths() is null, "POKEMANAGER_USUM_DUMP / POKEMANAGER_MOD_LIBRARY are not set.");
         var (_, session) = Open(withMod: true);
         var data = session.Current;
-        var stored = data.Trainers[23]; // Hala
+        var stored = data.Trainers[138]; // Guzma (a kahuna keeps the crystal on the last one)
         var hala = Trainer.Read(data.Title, stored.WriteData().ToArray(), stored.WriteTeam().ToArray());
         var before = hala.Team.Select(m => (m.Species, m.Level)).ToList();
         var rules = new TrainerRerollRules(SimilarStrength: true, NoLegendaries: true, KeepTheme: true, FullyEvolvedFrom: null, NoEarlyWonderGuard: true);
@@ -340,7 +362,7 @@ public sealed class RealExpansionTests
         Assert.Equal(before.Count, TrainerReroll.Reroll(data, hala, rules, new Random(7), data.LastSpecies));
         var items = new TrainerBattleItems();
         items.Boss.MegaFromLevel = 1;
-        BattleSafety.FixOne(data, hala, items.Boss, 23);
+        BattleSafety.FixOne(data, hala, items.Boss, 138);
 
         var team = hala.Team.ToList();
         Assert.Equal(before.Count, team.Count);
@@ -369,7 +391,7 @@ public sealed class RealExpansionTests
         byte[][] teams = [.. Pokemanager.Model.Data.GameData.ReadFiles(session.Layers, data.Layout.TrainerPokemon)];
 
         // Hala: Mega Staraptor (form 1, no item) in the first slot and the Fightinium Z on the last one.
-        var hala = Trainer.Read(data.Title, records[23], teams[23]);
+        var hala = Trainer.Read(data.Title, records[138], teams[138]);
         var team = hala.Team.ToList();
         int count = team.Count;
         Assert.True(count >= 3);
@@ -383,8 +405,8 @@ public sealed class RealExpansionTests
         // Holding Kommonium Z, which is not its own and was not counted as a crystal: the team ended with two
         // (2026-11-13, user: a kahuna's Slowking held one).
         team[1].Item = 926;
-        records[23] = hala.WriteData().ToArray();
-        teams[23] = hala.WriteTeam().ToArray();
+        records[138] = hala.WriteData().ToArray();
+        teams[138] = hala.WriteTeam().ToArray();
 
         // Megas from level 1 here: Hala's team is level 26, under the default 35.
         var rules = new TrainerBattleItems();
@@ -392,7 +414,7 @@ public sealed class RealExpansionTests
         rules.Important.MegaFromLevel = 1;
         Assert.True(BattleSafety.FixTrainers(data, data.Title, records, teams, rules) > 0);
 
-        var fixedTeam = Trainer.Read(data.Title, records[23], teams[23]).Team.ToList();
+        var fixedTeam = Trainer.Read(data.Title, records[138], teams[138]).Team.ToList();
         Assert.Equal(count, fixedTeam.Count);
         Assert.Equal(Staraptor, fixedTeam[^1].Species);  // the mega is the last one
         Assert.Equal(0, fixedTeam[^1].Form);             // sent out as itself
@@ -419,9 +441,12 @@ public sealed class RealExpansionTests
                 Assert.Equal((0, 0), (megas, crystals));
             if (kind == TrainerDifficulty.Boss)
             {
-                Assert.True(high ? megas == 1 && stones.Contains(trainer.Team.Last().Item) : megas == 0, $"boss {id} mega");
+                // A kahuna's grand trial: the crystal on the last one, the mega just before it (2026-11-26).
+                bool kahuna = id is 23 or 90 or 154 or 497;
+                var megaHolder = kahuna && trainer.Count >= 2 ? trainer.Team.ElementAt(trainer.Count - 2) : trainer.Team.Last();
+                Assert.True(high ? megas == 1 && stones.Contains(megaHolder.Item) : megas == 0, $"boss {id} mega");
                 Assert.True(trainer.Count < 2 || crystals == 1, $"boss {id} crystal");
-                Assert.False(BattleSafety.IsZCrystal(trainer.Team.Last().Item), $"boss {id} crystal on the last");
+                Assert.True(kahuna == BattleSafety.IsZCrystal(trainer.Team.Last().Item) || trainer.Count < 2, $"boss {id} crystal on the last");
             }
         }
     }
@@ -437,13 +462,13 @@ public sealed class RealExpansionTests
         var before = session.Current.Trainers;
         Assert.Equal(before.Length, built.Count);
 
-        var hala = built[23];
-        var original = before[23];
+        var hala = built[138];
+        var original = before[138];
         Assert.Equal(GameLevels.Scale(original.Member(0)!.Level, 50), hala.Member(0)!.Level);
         var last = hala.Member(hala.Count - 1)!;
         Assert.Contains(last.Item, session.Current.MegaStoneByForm.Values);
         // The session itself is not touched.
-        Assert.Equal(original.Member(0)!.Level, session.Current.Trainers[23].Member(0)!.Level);
+        Assert.Equal(original.Member(0)!.Level, session.Current.Trainers[138].Member(0)!.Level);
     }
 
     /// <summary>
