@@ -188,6 +188,41 @@ public static class BattleSafety
         title.Family() == Dump.GameFamily.USUM ? UsumGrandTrials : EmptyIds;
 
     private static readonly HashSet<int> UsumGrandTrials = [23, 90, 154, 497];
+
+    /// <summary>The crystal each grand trial gives, and which its last Pokémon holds in the game: Fightinium, Rockium, Darkinium, Groundium.</summary>
+    private static int KahunaCrystal(Dump.GameTitle title, int id) => id switch
+    {
+        23 => 782,
+        90 => 788,
+        154 => 791,
+        497 => 784,
+        _ => 0,
+    };
+
+    /// <summary>
+    /// Makes sure the Pokémon has a damaging move of that type: when it has none, its weakest move (a status one first)
+    /// becomes the strongest move of the type of the game's own moves with 95 power or less and 90 accuracy or more.
+    /// Returns 1 when it changed a move.
+    /// </summary>
+    private static int GiveMoveOfType(GameData data, TrainerMon mon, int type)
+    {
+        if (type < 0)
+            return 0;
+        int Power(int move) => move > 0 && move < data.Moves.Length && data.Moves[move].Category != 0 ? data.Moves[move].Power : 0;
+        for (int i = 0; i < 4; i++)
+            if (mon.GetMove(i) is var m && Power(m) > 0 && data.Moves[m].Type == type)
+                return 0;
+        int vanillaMoves = Math.Min(data.Moves.Length, 729);
+        int pick = Enumerable.Range(1, vanillaMoves - 1)
+            .Where(m => data.Moves[m].Type == type && data.Moves[m].Category != 0 && data.Moves[m].Power is > 0 and <= 95
+                        && data.Moves[m].Accuracy is >= 90)
+            .OrderByDescending(m => data.Moves[m].Power).ThenBy(m => m).FirstOrDefault();
+        if (pick == 0)
+            return 0;
+        int slot = Enumerable.Range(0, 4).OrderBy(i => mon.GetMove(i) <= 0 ? -1 : Power(mon.GetMove(i))).First();
+        mon.SetMove(slot, pick);
+        return 1;
+    }
     private static readonly HashSet<int> EmptyIds = [];
 
     /// <summary>Kyogre and Groudon: their orb makes them revert to their primal form in battle, as a stone mega evolves.</summary>
@@ -312,16 +347,29 @@ public static class BattleSafety
         // is the type of the holder's strongest damaging move of its own type, or of any type; a holder with no damaging
         // move hands it to one before it that has one. A team without one gets it on the Pokémon before the last.
         team = Team();
-        int z = zCrystal ? team.FindLastIndex(m => IsZCrystal(m.Item)) : -1;
+        int z = zCrystal && !zLast ? team.FindLastIndex(m => IsZCrystal(m.Item)) : -1;
         for (int slot = 0; slot < team.Count; slot++)
         {
-            if (slot != z && IsZCrystal(team[slot].Item))
+            if (slot != z && !(zLast && slot == last && team[slot].Item == KahunaCrystal(data.Title, id)) && IsZCrystal(team[slot].Item))
             {
                 team[slot].Item = 0;
                 touched++;
             }
         }
-        if (zCrystal)
+        if (zLast)
+        {
+            // The island's own crystal on the last Pokémon, as the grand trial expects (2026-11-26: Nanu's Slowking held
+            // a Groundium Z instead of the Darkinium Z the battle is written for, and the battle hung sending it out),
+            // with a move it can turn into the Z-move.
+            int island = KahunaCrystal(data.Title, id);
+            if (team[last].Item != island)
+            {
+                team[last].Item = island;
+                touched++;
+            }
+            touched += GiveMoveOfType(data, team[last], Array.IndexOf(ZCrystalByType, island));
+        }
+        else if (zCrystal)
         {
             int crystal = z >= 0 ? team[z].Item : 0;
             // A Pokémon's own crystal stays only on that Pokémon (it turns one of its moves into its Z-move); on anyone
@@ -384,8 +432,10 @@ public static class BattleSafety
     {
         int row = PersonalIndex.Of(data).Row(mon.Species, mon.Form);
         var own = row >= 0 && row < data.Personal.Length ? data.Personal[row].Types : [];
+        // The move the AI is likeliest to pick, which is the one a Z-move can come from: power, with the same-type bonus
+        // (2026-11-26, user: Gladion's Meloetta got a Normalium Z for its Double Slap, of its own type but 15 power, next
+        // to a Blue Flare of 130, and never used a Z-move).
         int best = -1, type = -1;
-        bool bestOwn = false;
         for (int i = 0; i < 4; i++)
         {
             int move = mon.GetMove(i);
@@ -394,11 +444,10 @@ public static class BattleSafety
             var m = data.Moves[move];
             if (m.Category == 0)
                 continue;
-            bool isOwn = own.Contains(m.Type);
-            if ((isOwn, m.Power).CompareTo((bestOwn, best)) <= 0)
+            int power = own.Contains(m.Type) ? m.Power * 3 / 2 : m.Power;
+            if (power <= best)
                 continue;
-            best = m.Power;
-            bestOwn = isOwn;
+            best = power;
             type = m.Type;
         }
         return (uint)type < ZCrystalByType.Length ? ZCrystalByType[type] : null;

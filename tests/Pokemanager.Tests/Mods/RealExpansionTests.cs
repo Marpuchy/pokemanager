@@ -339,7 +339,9 @@ public sealed class RealExpansionTests
         items.Boss.ZFromLevel = 1;
         BattleSafety.FixOne(data, nanu, items.Boss, 154);
         var team = nanu.Team.ToList();
-        Assert.True(BattleSafety.IsZCrystal(team[^1].Item), $"last holds {team[^1].Item}");
+        Assert.Equal(791, team[^1].Item); // Darkinium Z, the one Nanu's grand trial is written for
+        Assert.Contains(Enumerable.Range(0, 4).Select(i => team[^1].GetMove(i)),
+            m => m > 0 && data.Moves[m].Type == 16 && data.Moves[m].Category != 0); // a Dark move to turn into the Z-move
         Assert.True(BattleSafety.IsOwnStone(data, team[^2].Species, team[^2].Item), $"before last: {team[^2].Species} holds {team[^2].Item}");
         Assert.Single(team, m => BattleSafety.IsZCrystal(m.Item));
     }
