@@ -512,11 +512,25 @@ public sealed class TrainerMemberViewModel : ObservableObject, IMonCard
             if (built?.Invoke(trainer) is not { } t || Slot >= t.Count)
                 return null;
             var team = t.Team.ToList();
-            int stored = SpeciesId;
-            // The n-th of this species in the stored team is the n-th of it in the built one.
-            int nth = Enumerable.Range(0, Slot).Count(i => session.GetInt(T, trainer, $"p{i + 1}.species") == stored);
-            var same = team.Where(m => m.Species == stored).ToList();
-            return nth < same.Count ? same[nth] : team[Slot];
+            int count = Math.Min(team.Count, session.GetInt(T, trainer, "count") is > 0 and var c ? c : team.Count);
+            // The n-th of a species in the stored team is the n-th of it in the built one; the members the build
+            // replaced (2026-11-26: the mod's Slowking) take, in order, the built ones nobody matched — not the one in
+            // their position, which may be someone moved there (user: "Nanu has two Mega Venusaur").
+            var matched = new TrainerMon?[count];
+            var taken = new HashSet<TrainerMon>(ReferenceEqualityComparer.Instance);
+            for (int i = 0; i < count; i++)
+            {
+                int species = session.GetInt(T, trainer, $"p{i + 1}.species");
+                if (team.FirstOrDefault(m => m.Species == species && !taken.Contains(m)) is { } m)
+                {
+                    matched[i] = m;
+                    taken.Add(m);
+                }
+            }
+            var left = new Queue<TrainerMon>(team.Where(m => !taken.Contains(m)));
+            for (int i = 0; i < count; i++)
+                matched[i] ??= left.Count > 0 ? left.Dequeue() : null;
+            return Slot < count ? matched[Slot] : team[Slot];
         }
     }
 

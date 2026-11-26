@@ -274,7 +274,8 @@ public sealed class UprService
             .Where(x => EvolutionSlots.ArgumentOf(x.Evolution.Method) == EvolutionArgument.Item && x.Evolution.Argument > 0 && x.Evolution.Argument < data.Items.Length)
             .Select(x => x.Evolution.Argument).Distinct().Order().ToList();
         return new UprGameCounts(data.LastSpecies, data.Personal.Length - data.SpeciesCount, data.Moves.Length - 1,
-            evolutionItems, project.Randomization.MegaStonesInPool ? data.MegaStones.Where(s => s > 0).Distinct().Order().ToList() : null);
+            evolutionItems, project.Randomization.MegaStonesInPool ? data.MegaStones.Where(s => s > 0).Distinct().Order().ToList() : null,
+            [.. BattleSafety.UnsafeLines(data).Order()]);
     }
 
     /// <summary>

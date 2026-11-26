@@ -31,7 +31,9 @@ public sealed class UprException(string message, string output) : Exception(mess
 /// </summary>
 /// <param name="EvolutionItems">The items the game's evolutions use, so the mod's own (Peat Block…) can be placed too.</param>
 /// <param name="MegaStones">The game's Mega Stones, the mod's included.</param>
-public sealed record UprGameCounts(int Species, int Forms, int Moves, IReadOnlyList<int>? EvolutionItems = null, IReadOnlyList<int>? MegaStones = null)
+/// <param name="UnsafeStarters">Species that may not be a starter (the lines the mod hangs on as an opponent's).</param>
+public sealed record UprGameCounts(int Species, int Forms, int Moves, IReadOnlyList<int>? EvolutionItems = null, IReadOnlyList<int>? MegaStones = null,
+    IReadOnlyList<int>? UnsafeStarters = null)
 {
     internal IEnumerable<string> JavaProperties =>
     [
@@ -40,6 +42,7 @@ public sealed record UprGameCounts(int Species, int Forms, int Moves, IReadOnlyL
         $"-Dpokemanager.moveCount={Moves}",
         $"-Dpokemanager.evolutionItems={string.Join(',', EvolutionItems ?? [])}",
         $"-Dpokemanager.megaStones={string.Join(',', MegaStones ?? [])}",
+        $"-Dpokemanager.unsafeStarters={string.Join(',', UnsafeStarters ?? [])}",
     ];
 }
 

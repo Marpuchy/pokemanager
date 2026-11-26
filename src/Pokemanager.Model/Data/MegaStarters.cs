@@ -52,6 +52,10 @@ public static class MegaStarters
             return null;
         var random = new Random(unchecked((int)(seed ^ (seed >> 32)) ^ 0x4D454741));
         var shuffled = candidates.OrderBy(_ => random.Next()).ToList();
+        // Never a line the mod hangs on as an opponent (2026-11-26, user): taken out after the shuffle, so the starters of
+        // a seed that drew none of them stay the same.
+        var unsafeLines = BattleSafety.UnsafeLines(data);
+        shuffled.RemoveAll(unsafeLines.Contains);
         var picked = new List<int>();
         var types = new HashSet<int>();
         foreach (int s in shuffled)

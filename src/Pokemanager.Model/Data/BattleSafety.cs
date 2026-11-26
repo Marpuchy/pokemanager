@@ -502,6 +502,25 @@ public static class BattleSafety
     /// <summary>Whether this game's opponents must avoid <see cref="ExpansionOpponentUnsafe"/>.</summary>
     public static bool AvoidsUnsafeSpecies(GameData data) => data.IsExpanded && data.Title.Family() == Dump.GameFamily.USUM;
 
+    /// <summary>
+    /// The species that are, or evolve into, one in <see cref="ExpansionOpponentUnsafe"/> — never a starter (2026-11-26,
+    /// user: the rival carries it all game long, and a starter that never evolves would look wrong); empty when the
+    /// game does not avoid them.
+    /// </summary>
+    public static HashSet<int> UnsafeLines(GameData data)
+    {
+        var lines = new HashSet<int>();
+        if (!AvoidsUnsafeSpecies(data))
+            return lines;
+        int last = Math.Min(data.LastSpecies, data.Evolutions.Length - 1);
+        bool Reaches(int species, int depth) => ExpansionOpponentUnsafe.Contains(species)
+            || depth < 4 && species <= last && data.Evolutions[species].InUse().Any(e => e.Evolution.Species > 0 && Reaches(e.Evolution.Species, depth + 1));
+        for (int s = 1; s <= last; s++)
+            if (Reaches(s, 0))
+                lines.Add(s);
+        return lines;
+    }
+
     /// <summary>Each team member of an unsafe species becomes the nearest safe one in strength (legendary for legendary).</summary>
     private static int ReplaceHanging(GameData data, Trainer trainer, HashSet<int> stones, int id)
     {

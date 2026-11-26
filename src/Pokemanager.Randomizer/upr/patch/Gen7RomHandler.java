@@ -1400,8 +1400,47 @@ public class Gen7RomHandler extends Abstract3DSRomHandler {
         return starters.stream().map(pk -> pk.pkmn).collect(Collectors.toList());
     }
 
+    /** Evolutions still to come below this one (0 for a final stage). */
+    private static int pmStagesLeft(Pokemon pk, int depth) {
+        int most = 0;
+        if (depth < 4 && pk.evolutionsFrom != null)
+            for (Evolution e : pk.evolutionsFrom) most = Math.max(most, 1 + pmStagesLeft(e.to, depth + 1));
+        return most;
+    }
+
+    /**
+     * No starter of a line the mod hangs on when an opponent sends it out (Pokemanager, 2026-11-26): the rival carries
+     * the starter all game, and the application takes those species out of opponents' teams, so the rival's would stop
+     * following it. Each such starter becomes another with as many evolutions to come and as many before it, drawn with
+     * its own Random so nothing after it changes. The list is changed in place: UPR keeps it as the picked starters.
+     */
+    private void pmSafeStarters(List<Pokemon> starters) {
+        Set<Integer> banned = new HashSet<>();
+        for (String part : System.getProperty("pokemanager.unsafeStarters", "").split(","))
+            if (!part.isBlank()) banned.add(Integer.parseInt(part.trim()));
+        if (banned.isEmpty()) return;
+        List<Pokemon> pool = mainPokemonList != null ? mainPokemonList : getPokemon();
+        for (int i = 0; i < starters.size(); i++) {
+            Pokemon starter = starters.get(i);
+            Pokemon base = starter.baseForme != null ? starter.baseForme : starter;
+            if (!banned.contains(base.number)) continue;
+            int left = pmStagesLeft(base, 0);
+            boolean first = base.evolutionsTo == null || base.evolutionsTo.isEmpty();
+            List<Pokemon> candidates = new ArrayList<>();
+            for (Pokemon pk : pool) {
+                if (pk == null || pk.number <= 0 || pk.formeNumber > 0 || banned.contains(pk.number) || starters.contains(pk)) continue;
+                if (pmStagesLeft(pk, 0) != left || (pk.evolutionsTo == null || pk.evolutionsTo.isEmpty()) != first) continue;
+                if (pk.isLegendary() != base.isLegendary()) continue;
+                candidates.add(pk);
+            }
+            if (candidates.isEmpty()) continue;
+            starters.set(i, candidates.get(pmRandom(0x5354 + i).nextInt(candidates.size())));
+        }
+    }
+
     @Override
     public boolean setStarters(List<Pokemon> newStarters) {
+        pmSafeStarters(newStarters);
         try {
             GARCArchive staticGarc = readGARC(romEntry.getFile("StaticPokemon"), true);
             byte[] giftsFile = staticGarc.files.get(0).get(0);

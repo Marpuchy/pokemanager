@@ -323,6 +323,25 @@ public sealed class RealExpansionTests
     }
 
     /// <summary>
+    /// No starter of a line the mod hangs on as an opponent (2026-11-26, user: the rival carries it all game): Starly and
+    /// Slowpoke are such lines, and the mega starters drawn for any seed are none of them.
+    /// </summary>
+    [Fact]
+    public void Starters_NeverALineTheModHangsOn()
+    {
+        Assert.SkipWhen(Paths() is null, "POKEMANAGER_USUM_DUMP / POKEMANAGER_MOD_LIBRARY are not set.");
+        var (_, session) = Open(withMod: true);
+        var data = session.Current;
+        var lines = BattleSafety.UnsafeLines(data);
+        Assert.Contains(396, lines); // Starly → Staraptor
+        Assert.Contains(79, lines);  // Slowpoke → Slowking
+        Assert.DoesNotContain(255, lines); // Torchic
+        for (long seed = 1; seed <= 40; seed++)
+            if (MegaStarters.Pick(data, seed) is { } picked)
+                Assert.DoesNotContain(picked, lines.Contains);
+    }
+
+    /// <summary>
     /// A kahuna's grand trial carries its mega last and the crystal of its holder's best move on another one
     /// (2026-11-26, user: "best move's crystal", once the hang turned out to be the mod's Slowking).
     /// </summary>
