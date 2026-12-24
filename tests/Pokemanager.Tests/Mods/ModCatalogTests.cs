@@ -19,7 +19,7 @@ public class ModCatalogTests
         var mod = Expansion();
 
         Assert.Equal("usum-expansion", mod.Id);
-        Assert.Equal("1.42 (b4780ba)", mod.Version);
+        Assert.Equal("1.42 (5c568e9)", mod.Version);
         Assert.Equal("https://github.com/TheSomewhatUnknownGuy/PokemonUSUMExpansion", mod.SourceUrl);
         // It brings files to the ROM, which is what makes it a layer, a cache key and a reason to build.
         Assert.Equal(ModKind.RomFiles, mod.Kind);
@@ -131,7 +131,7 @@ public class ModCatalogTests
         var mod = Expansion();
 
         Assert.True(mod.CanDownload);
-        Assert.Equal(7, mod.Downloads.Count);
+        Assert.Equal(11, mod.Downloads.Count);
         // Everything that is fetched from GitHub is fetched from the mod's own repository and no other.
         Assert.All(mod.Downloads.Where(d => d.Source.Kind == ModSourceKind.GitHubRelease),
             d => Assert.Equal("TheSomewhatUnknownGuy/PokemonUSUMExpansion", d.Source.Repository));
@@ -146,10 +146,10 @@ public class ModCatalogTests
         var executables = mod.Downloads.Where(d => d.ServedPath == "exefs/code.bin").ToList();
         Assert.Equal(2, executables.Count);
         // The newest executable and Battle.cro are fetched from the repository itself, pinned to a commit.
-        Assert.All(executables, e => Assert.Contains("/b4780bae7757feaf637f869478e427fc810df308/", e.Source.Url));
+        Assert.All(executables, e => Assert.Contains("/5c568e90ca7d34e995f9421a17aab45172a184af/", e.Source.Url));
         var battle = mod.Downloads.Where(d => d.ServedPath == "romfs/Battle.cro").ToList();
         Assert.Equal(2, battle.Count);
-        Assert.All(battle, b => Assert.Equal("A922EB66D56F57FF1DD133B8BF230B8613F7B3099D836EB363C566C7A63EAF23", b.Sha256));
+        Assert.All(battle, b => Assert.Equal("5E5D84BF529FB3EACDB9B8112F1F052FC3C0959C2CC00916B1AF9847239CB732", b.Sha256));
         Assert.All(executables, e => Assert.Equal(5_914_624L, e.Bytes!.Value));
         Assert.All(executables, e => Assert.Equal(64, e.Sha256!.Length));
         // The executable comes after the zip that also holds one, so the point release wins.

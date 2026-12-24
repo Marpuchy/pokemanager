@@ -71,7 +71,7 @@ public static class ModCatalog
     /// </para>
     /// </remarks>
     /// <summary>The commit of the Expansion's repository whose executable and Battle.cro the catalogue fetches.</summary>
-    private const string UsumExpansionCommit = "b4780bae7757feaf637f869478e427fc810df308";
+    private const string UsumExpansionCommit = "5c568e90ca7d34e995f9421a17aab45172a184af";
 
     /// <summary>A file of the Expansion's repository at <see cref="UsumExpansionCommit"/>, for one game's folder.</summary>
     private static ModSource RepositoryFile(string game, string path) => ModSource.Direct(
@@ -149,11 +149,14 @@ public static class ModCatalog
             // on 2026-11-09: against v1.4 + v1.41 these two files are the only ones of the release that differ. Moved to
             // 0b50f84 on 2026-11-10 ("more Ability fixes for two bytes (this was causing a battle AI issue)"): only
             // Battle.cro changed, same size, hash measured. Moved to b4780ba on 2026-11-24 ("Fixed Gulp missile damage"): again
-            // only Battle.cro (same size, same file for both games), the executables' hashes checked unchanged. One per
+            // only Battle.cro (same size, same file for both games), the executables' hashes checked unchanged. Moved to 5c568e9
+            // on 2026-12-24: Battle.cro and the executables again (Grassy Glide, Last Respects, the expanded abilities' code
+            // out of the way of a Luma hook), and for the first time two archives of the zip: the personal table and the
+            // English text, the same file for both games. One per
             // game for the executable (an Ultra Moon one in an Ultra Sun library would not boot); Battle.cro is the
             // same file for both.
-            .. new[] { (GameTitle.UltraSun, "UltraSun", 5_914_624L, "1249622FEC32B9209932965BB1B100636A76AF79E8ABDFD5EB5A5A12D039986E"),
-                       (GameTitle.UltraMoon, "UltraMoon", 5_914_624L, "C3A3D7647DB2E8FAC854D2C5F8F938BC3B2648961C5D980D9AF8D7ABE28D9317") }
+            .. new[] { (GameTitle.UltraSun, "UltraSun", 5_914_624L, "C8C5815C68E6B2F26C94BC694A2357D9620447331DCCD386E00423ED416AA6CC"),
+                       (GameTitle.UltraMoon, "UltraMoon", 5_914_624L, "182C531E26EB2FE1FD7B7A51BB8CBB1307FF11FD51A7AEE59F02FCB8EC7D0F71") }
                 .SelectMany(g => new[]
                 {
                     ModDownload.File(RepositoryFile(g.Item2, "exefs/code.bin"), "exefs/code.bin", g.Item1) with
@@ -164,7 +167,17 @@ public static class ModCatalog
                     ModDownload.File(RepositoryFile(g.Item2, "romfs/Battle.cro"), "romfs/Battle.cro", g.Item1) with
                     {
                         Bytes = 1_425_408,
-                        Sha256 = "A922EB66D56F57FF1DD133B8BF230B8613F7B3099D836EB363C566C7A63EAF23",
+                        Sha256 = "5E5D84BF529FB3EACDB9B8112F1F052FC3C0959C2CC00916B1AF9847239CB732",
+                    },
+                    ModDownload.File(RepositoryFile(g.Item2, "romfs/" + layout.Personal), "romfs/" + layout.Personal, g.Item1) with
+                    {
+                        Bytes = 250_132,
+                        Sha256 = "86E1ED7E8FD7FCD61D8F10A93E64F5993F305D1396160CF2E9E2A0753CB9FE7F",
+                    },
+                    ModDownload.File(RepositoryFile(g.Item2, "romfs/a/0/3/2"), "romfs/a/0/3/2", g.Item1) with
+                    {
+                        Bytes = 2_946_844,
+                        Sha256 = "9D2DC6765A172553E26B21A32BCD3154E271F3A394917ADD96DF64CE199F4B14",
                     },
                 }),
             // The model archive: 2.3 GB, far past what a repository takes, so the author keeps it in Drive and links
@@ -184,7 +197,7 @@ public static class ModCatalog
             Strings.Mods_UsumExpansion_Name,
             Strings.Mods_UsumExpansion_Author,
             Strings.Mods_UsumExpansion_Description,
-            "1.42 (b4780ba)",
+            "1.42 (5c568e9)",
             "https://github.com/TheSomewhatUnknownGuy/PokemonUSUMExpansion",
             // Two declarations that do not agree, both the author's own: CC0 waives everything, CC BY-NC-SA does not
             // (it forbids commercial use and requires share-alike). The application says both and where each one is

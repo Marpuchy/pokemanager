@@ -296,8 +296,14 @@ public sealed class UprService
                 throw new InvalidOperationException(problem);
             installed.Add(installation);
             // Earlier mods in the list win, the same order the read layers use.
-            foreach (var content in installation.Contents.Where(c => seen.Add(c.TitlePath)))
+            foreach (var original in installation.Contents.Where(c => seen.Add(c.TitlePath)))
+            {
+                // The Expansion's Battle.cro goes in with the fixes its published file lacks (2026-12-24).
+                var content = id == ModCatalog.UsumExpansionId
+                    ? ExpansionFixes.ForRom(original, Path.Combine(Path.GetDirectoryName(ModdedRoms.Root)!, "mod-fixes"))
+                    : original;
                 files.Add(new ModdedRomFile(content.TitlePath, content.LocalPath, content.Sha256));
+            }
         }
         return (files, installed);
     }
