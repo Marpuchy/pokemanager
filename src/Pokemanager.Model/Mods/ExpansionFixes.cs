@@ -59,6 +59,30 @@ public static class ExpansionFixes
         return result;
     }
 
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<(string, long, DateTime, string), bool> OtherGames = new();
+
+    /// <summary>
+    /// Whether the mod's executable was made for the other game (Ultra Moon's in an Ultra Sun project, or the reverse).
+    /// Measured: the mod's is 99.97 % the bytes of its own game's and 68 % of the other's. An executable of another
+    /// size, or one that cannot be read, says nothing.
+    /// </summary>
+    public static bool IsOtherGame(string modExecutable, string gameExecutable)
+    {
+        var mod = new FileInfo(modExecutable);
+        var game = new FileInfo(gameExecutable);
+        if (!mod.Exists || !game.Exists || mod.Length != game.Length || mod.Length < 0x100000)
+            return false;
+        return OtherGames.GetOrAdd((mod.FullName, mod.Length, mod.LastWriteTimeUtc, game.FullName), _ =>
+        {
+            byte[] a = File.ReadAllBytes(mod.FullName), b = File.ReadAllBytes(game.FullName);
+            int same = 0;
+            for (int i = 0; i < a.Length; i++)
+                if (a[i] == b[i])
+                    same++;
+            return same < a.Length * 0.9;
+        });
+    }
+
     /// <summary>
     /// What to pack for a file of the Expansion: the fixed copy (kept in <paramref name="cacheDirectory"/>, one per
     /// version) for <see cref="TitlePath"/>, the file itself for any other or for a version without fixes.

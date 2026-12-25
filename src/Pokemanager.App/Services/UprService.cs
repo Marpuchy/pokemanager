@@ -295,6 +295,12 @@ public sealed class UprService
             if (installation.Problem is { } problem)
                 throw new InvalidOperationException(problem);
             installed.Add(installation);
+            // The library is one for both games, and the other game's executable does not even start (2026-12-25, user:
+            // a new Ultra Sun run closed on Play with the library of an earlier Ultra Moon project).
+            if (id == ModCatalog.UsumExpansionId
+                && installation.Contents.FirstOrDefault(c => c.TitlePath == "code.bin") is { } executable
+                && ExpansionFixes.IsOtherGame(executable.LocalPath, Path.Combine(project.ExeFsPath, "code.bin")))
+                throw new InvalidOperationException(string.Format(Strings.Mods_OtherGame, definition.Name, Pokemanager.Model.Dump.GameTitleExtensions.DisplayName(project.Game)));
             // Earlier mods in the list win, the same order the read layers use.
             foreach (var original in installation.Contents.Where(c => seen.Add(c.TitlePath)))
             {

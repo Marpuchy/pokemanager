@@ -190,6 +190,13 @@ public sealed partial class ModDownloader(IModFetcher fetcher, ModLibrary librar
     {
         if (download.Kind == ModDownloadKind.Archive)
         {
+            // The library may hold the other game's files: they are all there, and some are not this game's (the texts).
+            // The executable says it, because its hash is known for each game.
+            if (mod.Id == ModCatalog.UsumExpansionId
+                && mod.DownloadsFor(game).FirstOrDefault(d => d.ServedPath == "exefs/code.bin" && d.Sha256 is not null) is { } executable
+                && installation.Files.FirstOrDefault(f => f.ServedPath == "exefs/code.bin") is { Present: true } have
+                && !string.Equals(have.Sha256, executable.Sha256, StringComparison.OrdinalIgnoreCase))
+                return false;
             var paths = download.Provides.Count > 0 ? download.Provides : mod.PathsFromArchive(game);
             return paths.Count > 0 && paths.All(p => installation.Files.Any(f =>
                 string.Equals(f.ServedPath, p, StringComparison.OrdinalIgnoreCase) && f.Present));

@@ -4044,6 +4044,9 @@ Si solo querías retocar algunos Pokémon, cancela y vuelve a poner la semilla. 
   <data name="Game_ResetRunDone" xml:space="preserve">
     <value>Se han reiniciado {0} cosas.</value>
   </data>
+  <data name="Mods_OtherGame" xml:space="preserve">
+    <value>Los archivos de &#171;{0}&#187; que tienes guardados son del otro juego, no de {1}: la ROM se cerrar&#237;a al arrancar. Abre la pesta&#241;a Mods con este proyecto y vuelve a descargar el mod.</value>
+  </data>
   <data name="Mods_UnknownMod" xml:space="preserve">
     <value>Este proyecto usa el mod &#171;{0}&#187;, que esta versi&#243;n de Pokemanager no conoce.</value>
   </data>

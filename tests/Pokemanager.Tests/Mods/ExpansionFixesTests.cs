@@ -59,4 +59,23 @@ public sealed class ExpansionFixesTests
         Assert.Equal(packed, ExpansionFixes.ForRom(content, directory)); // the same copy again
         Directory.Delete(directory, recursive: true);
     }
+
+    [Fact]
+    public void AnExecutableOfTheOtherGame_IsToldApart()
+    {
+        string directory = Directory.CreateTempSubdirectory().FullName;
+        byte[] sun = new byte[0x200000], moon = new byte[0x200000];
+        new Random(1).NextBytes(sun);
+        new Random(2).NextBytes(moon);
+        byte[] modded = [.. sun];
+        new byte[0x2000].CopyTo(modded, 0x1000); // the mod changes little of its own game's executable
+        string Write(string name, byte[] bytes) { string p = Path.Combine(directory, name); File.WriteAllBytes(p, bytes); return p; }
+        string mod = Write("mod", modded), own = Write("sun", sun), other = Write("moon", moon), small = Write("small", new byte[64]);
+
+        Assert.False(ExpansionFixes.IsOtherGame(mod, own));
+        Assert.True(ExpansionFixes.IsOtherGame(mod, other));
+        Assert.False(ExpansionFixes.IsOtherGame(mod, small)); // another size says nothing
+        Assert.False(ExpansionFixes.IsOtherGame(mod, Path.Combine(directory, "missing")));
+        Directory.Delete(directory, recursive: true);
+    }
 }

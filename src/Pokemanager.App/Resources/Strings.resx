@@ -4044,6 +4044,9 @@ If you only wanted to tweak some Pokémon, cancel and put back the seed. The cur
   <data name="Game_ResetRunDone" xml:space="preserve">
     <value>{0} things were put back.</value>
   </data>
+  <data name="Mods_OtherGame" xml:space="preserve">
+    <value>The files of "{0}" in the library are for the other game, not for {1}: the ROM would close as it starts. Open the Mods tab with this project and download the mod again.</value>
+  </data>
   <data name="Mods_UnknownMod" xml:space="preserve">
     <value>This project uses the mod "{0}", which this version of Pokemanager does not know.</value>
   </data>
