@@ -1,4 +1,45 @@
-## New in 3.1 (in progress): a new look and a start screen made for playing
+## New in 3.2: battles that do not hang, rules for the randomizer and the Pokédex on your phone
+
+**Everyone in a room should update and build the ROM again.** With the USUM Expansion, download the mod again from the
+Mods tab first. Back up your save before building.
+
+### USUM Expansion
+
+- **Updated to the author's newest version** (5c568e9).
+- **More memory for the heavy models in battle**: 187 of the mod's models are bigger than what the game sets aside for a
+  Pokémon, which can freeze a battle. Taken from the author's own source; the heaviest ones may still be too big.
+  *New in this version and not yet tried in a long run: play a battle or two before going on.*
+- **Opponents never carry 45 species** that can hang the battle as they come out (Slowking, Staraptor…), and those lines
+  are never a starter. Yours and the wild ones are not touched.
+- **The mod's new moves turn into the Z-move of their own type**, with the game's Z power.
+- The mod's evolution items and Mega Stones are in the randomizer's item pool.
+
+### Randomizer
+
+- **No legendary you can get, anywhere**: with "no legendaries in the wild", in-game trades, gifts, fixed encounters and
+  random starters give none either.
+- **Rules of ours**: evolution stage by level (editable levels and chances), trainers' legendaries from a level, evolution
+  levels up to a cap.
+- **TMs stay where the game has them**: only what each one teaches is randomized.
+- Mega starters are drawn before randomizing, so the rival follows them. Trainer teams can be drawn again one by one.
+- The app asks before a build that would change the randomization of a run in progress.
+
+### Pokédex
+
+- **On your phone**: a link and a QR code over the home Wi-Fi, or a `.pkdex` file for the
+  [web Pokédex](https://marpuchy.github.io/pokemanager/pokedex/).
+
+### Rooms and battles between players
+
+- Saved rooms to open or enter again, a battle roulette for the winner and a rules PDF from the host.
+
+### Also
+
+- Kahunas carry their mega last and a Z-crystal on another Pokémon. Exclusive Z-moves: choose the move that triggers them.
+- Used-up items of the bag no longer come back as 1. The `.rnqs` import and export are back, in Proyecto → Datos.
+- Trainer cards show the Pokémon the ROM will really have.
+
+## New in 3.1: a new look and a start screen made for playing
 
 - **Graphite with the colour of your game.** Dark by default, light in Ajustes → Apariencia, with a background to
   choose (the game's glow, hexagons, Poké Balls, lines or plain). Buttons by importance: one big main action.
