@@ -135,9 +135,14 @@ public sealed partial class LevelCapViewModel : ObservableObject, IDisposable
         BadgeText = !Enabled || noSave ? "" : current < 0 ? Strings.LevelCap_BadgeNone : string.Format(Strings.LevelCap_Badge, level);
         ShowBadge = Enabled && !noSave;
 
-        // What the next ROM gets. Without a save the last cap stays: better than lifting it by accident.
+        // What the next ROM gets. With no save in the emulator the run has not begun: the first step (2026-12-27, user:
+        // a new run was built with the cap of 26 its project came with). A save that is there but cannot be read, or
+        // no emulator, keeps the last cap: better than moving it by accident.
         var tweaks = editor.Session.Project.Tweaks;
-        if (Enabled && !noSave && tweaks.LevelCap != level)
+        bool notBegun = noSave && plan.Count > 0 && editor.Randomizer.SavePath is { } path && !File.Exists(path);
+        if (notBegun)
+            level = plan[0].Level;
+        if (Enabled && (!noSave || notBegun) && tweaks.LevelCap != level)
         {
             int? before = tweaks.LevelCap;
             tweaks.LevelCap = level;

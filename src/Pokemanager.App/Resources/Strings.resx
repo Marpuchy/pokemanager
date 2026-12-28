@@ -5844,10 +5844,10 @@ Project: {2}</value>
     <value>Wild Pokémon, trainers, totems, gifts and statics, at the level they will have in the ROM (the level percentages count), with the levels and chances below. Legendaries are left alone.</value>
   </data>
   <data name="Rules_Legendaries" xml:space="preserve">
-    <value>Legendaries in trainer teams from level</value>
+    <value>Legendary trainer and totem Pokémon from level</value>
   </data>
   <data name="Rules_LegendariesTip" xml:space="preserve">
-    <value>From that level a trainer may carry a legendary in the slot before the last: bosses and important ones one of 600 or more (35 %), the rest one under 600 or a mythical (20 %). One per team at most.</value>
+    <value>From that level a trainer may carry a legendary in the slot before the last: bosses and important ones one of 600 or more (35 %), the rest one under 600 or a mythical (20 %). One per team at most. Below it no totem nor its allies is a legendary; from it on they may be.</value>
   </data>
   <data name="Rules_EvolutionCap" xml:space="preserve">
     <value>Level evolutions spread up to level</value>
@@ -5859,7 +5859,7 @@ Project: {2}</value>
     <value>Evolution stage by level</value>
   </data>
   <data name="Rules_LegendariesUndo" xml:space="preserve">
-    <value>Legendaries in trainer teams</value>
+    <value>Legendary trainer and totem Pokémon</value>
   </data>
   <data name="Rules_EvolutionCapUndo" xml:space="preserve">
     <value>Spread evolutions</value>

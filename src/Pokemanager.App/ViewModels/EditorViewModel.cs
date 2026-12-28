@@ -1162,7 +1162,7 @@ public partial class EditorViewModel : ObservableObject
     private void ReopenSession()
     {
         var project = Session.Project;
-        var cached = project.Randomization.Enabled ? upr.TryGetCached(project, project.Randomization.Preset) : null;
+        var cached = upr.Playing(project);
         string? randomRomFs = cached is null ? null : Path.Combine(cached.TitleDirectory, "romfs");
         Session.Changed -= OnSessionChanged;
         Session = EditorSession.Open(project, randomRomFs, upr.Mods);
@@ -1413,7 +1413,8 @@ public partial class EditorViewModel : ObservableObject
         var r = Session.Project.Randomization;
         if (Randomizer.SavePath is not { } savePath || !File.Exists(savePath)) { SetStatus(Randomizer.SaveText, error: true); return; }
         if (r.LastBuiltRom is null || !File.Exists(r.LastBuiltRom)) { SetStatus(Strings.Status_BuildFirst, error: true); return; }
-        if (IsDirty || (r.Enabled && r.InstalledSeed != r.Seed) || Randomizer.Options.HasChanges)
+        // Unticked over a randomized ROM is a change too: adapting would write the plain game's abilities (2026-12-27).
+        if (IsDirty || (r.Enabled ? r.InstalledSeed != r.Seed : r.InstalledSeed is not null) || Randomizer.Options.HasChanges)
         {
             SetStatus(Strings.Status_ChangedSinceBuild, error: true);
             return;

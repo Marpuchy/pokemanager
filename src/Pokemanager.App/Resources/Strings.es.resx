@@ -5844,10 +5844,10 @@ Proyecto: {2}</value>
     <value>Salvajes, entrenadores, dominantes, regalos y estáticos, al nivel que tendrán en la ROM (cuentan los % de nivel), con los niveles y probabilidades de debajo. Los legendarios no se tocan.</value>
   </data>
   <data name="Rules_Legendaries" xml:space="preserve">
-    <value>Legendarios en entrenadores desde el nivel</value>
+    <value>Legendarios en entrenadores y dominantes desde el nivel</value>
   </data>
   <data name="Rules_LegendariesTip" xml:space="preserve">
-    <value>Desde ese nivel, un entrenador puede llevar un legendario en el puesto antes del último: jefes e importantes uno de 600 o más (35 %), el resto uno de menos de 600 o un singular (20 %). Uno por equipo como mucho.</value>
+    <value>Desde ese nivel, un entrenador puede llevar un legendario en el puesto antes del último: jefes e importantes uno de 600 o más (35 %), el resto uno de menos de 600 o un singular (20 %). Uno por equipo como mucho. Por debajo, ni los dominantes ni sus aliados son legendarios; desde ese nivel sí pueden serlo.</value>
   </data>
   <data name="Rules_EvolutionCap" xml:space="preserve">
     <value>Evoluciones por nivel repartidas hasta el nivel</value>
@@ -5859,7 +5859,7 @@ Proyecto: {2}</value>
     <value>Evoluciones según el nivel</value>
   </data>
   <data name="Rules_LegendariesUndo" xml:space="preserve">
-    <value>Legendarios en entrenadores</value>
+    <value>Legendarios en entrenadores y dominantes</value>
   </data>
   <data name="Rules_EvolutionCapUndo" xml:space="preserve">
     <value>Evoluciones repartidas</value>

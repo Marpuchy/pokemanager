@@ -81,7 +81,7 @@ public sealed class UprService
         int statics = (int)Math.Round(t.StaticLevelPercent);
         var l = r.Progression.Valid();
         return new UprRules(r.EvolutionProgression, r.TrainerLegendariesFrom, r.EvolutionLevelCap,
-            r.EvolutionProgression || r.TrainerLegendariesFrom > 0 ? trainers : 0, r.EvolutionProgression ? wild : 0, r.EvolutionProgression ? statics : 0,
+            r.EvolutionProgression || r.TrainerLegendariesFrom > 0 ? trainers : 0, r.EvolutionProgression ? wild : 0, r.EvolutionProgression || r.TrainerLegendariesFrom > 0 ? statics : 0,
             l.FirstUntil, l.FirstPercent, l.DropUntil, l.DropPercent, l.FinalFrom);
     }
 
@@ -142,6 +142,22 @@ public sealed class UprService
         if (!r.IsReady || effectivePreset is null || project.ResolveRomFile() is not { } rom || Tools is not { } t)
             return null;
         return Exact(project, effectivePreset, rom, t) ?? Installed(project, effectivePreset);
+    }
+
+    /// <summary>
+    /// The randomization to read the game with: the project's own, or else the one the player's ROM was built from,
+    /// also while "randomize" is unticked or its options have changed without building (2026-12-27, user: the save's
+    /// abilities came out as the plain game's after the box had been unticked, and writing the save would have used
+    /// them). Only for reading: what a build packs is decided by <see cref="TryGetCached"/>.
+    /// </summary>
+    public UprResult? Playing(Project project)
+    {
+        var r = project.Randomization;
+        if (TryGetCached(project, r.Preset) is { } own)
+            return own;
+        return r.InstalledSeed is { } seed && r.InstalledRandomization is { } key && Cache.TryGetFolder(key, seed) is { } installed
+            ? Repaired(project, installed) with { Earlier = false } // nothing to offer: the next build does not reuse it
+            : null;
     }
 
     /// <summary>

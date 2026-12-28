@@ -1,3 +1,14 @@
+## New in 3.2.1
+
+- **Legendaries by level reach the totems**: the randomizer's rule "legendary trainer and totem Pokémon from level" now
+  keeps every totem and its allies free of legendaries below that level. It takes effect when you randomize: a run in
+  progress keeps its totems.
+- **The editor always reads the ROM you are playing**: with "randomize" unticked, or its options changed and not built
+  yet, the save showed the plain game's abilities. Adapting the save is refused while the box is unticked.
+- **A new run starts with the first level cap**, not with the one the project had before.
+- **The mod of the other game is caught**: a library with Ultra Moon's files closed an Ultra Sun ROM as it started. The
+  build now says so, and downloading the mod again with the project open brings the right files.
+
 ## New in 3.2: battles that do not hang, rules for the randomizer and the Pokédex on your phone
 
 **Everyone in a room should update and build the ROM again.** With the USUM Expansion, download the mod again from the

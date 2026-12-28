@@ -941,6 +941,7 @@ public class Gen7RomHandler extends Abstract3DSRomHandler {
     //    and their allies, gifts and static encounters. Legendaries are left alone.
     //  - pokemanager.trainerLegendariesFrom (a level): from it on a trainer may carry one legendary in the slot before
     //    the last: bosses and important trainers one of 600 or more, the rest one under 600 (mythicals included).
+    //    Below it no totem nor ally is one (2026-12-28, user: Tapu Fini as the first totem); from it on they may be.
     //  - pokemanager.evolutionCap (a level): level evolutions spread up to it — up to 36 as the game has them, above
     //    that pressed into 36..cap — from the game's own levels, so "easier evolutions" does not pull a last stage to 40.
     private static final boolean pmProgression = Boolean.getBoolean("pokemanager.progression");
@@ -1089,6 +1090,18 @@ public class Gen7RomHandler extends Abstract3DSRomHandler {
             se.forme = 0;
             se.resetMoves = true;
         }
+    }
+
+    /** A totem or an ally below the legendaries' level is not one: another of about its strength takes its place. */
+    private void pmTotemLegendary(StaticEncounter se, long key) {
+        if (se == null || se.pkmn == null || pmLevel(se.level, pmStaticPercent) >= pmLegendariesFrom) return;
+        Pokemon own = pmOwn(se.pkmn);
+        if (!own.isLegendary()) return;
+        Pokemon to = pmNotLegendary(own, key, Collections.emptyList());
+        if (to == own) return;
+        se.pkmn = to;
+        se.forme = 0;
+        se.resetMoves = true;
     }
 
     private void pmRecordEvolutionLevels() {
@@ -2462,6 +2475,16 @@ public class Gen7RomHandler extends Abstract3DSRomHandler {
             GARCArchive staticGarc = readGARC(romEntry.getFile("StaticPokemon"), true);
             List<Integer> totemIndices =
                     Arrays.stream(romEntry.arrayEntries.get("TotemPokemonIndices")).boxed().collect(Collectors.toList());
+            if (pmLegendariesFrom > 0) {
+                // Before the progression, so what takes a legendary's place follows it too.
+                int t = 0;
+                for (TotemPokemon totem : totemPokemon) {
+                    pmTotemLegendary(totem, (6L << 40) + t * 16L);
+                    int a = 1;
+                    for (StaticEncounter ally : totem.allies.values()) pmTotemLegendary(ally, (6L << 40) + t * 16L + a++);
+                    t++;
+                }
+            }
             if (pmProgression) {
                 int t = 0;
                 for (TotemPokemon totem : totemPokemon) {
