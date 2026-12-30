@@ -1,3 +1,8 @@
+## New in 3.2.2
+
+- **"Play in the emulator room" works again for the host**: the app took its own room server (`citra-room`) for an open
+  emulator and refused. If that server was closed, the button opens it again first.
+
 ## New in 3.2.1
 
 - **Legendaries by level reach the totems**: the randomizer's rule "legendary trainer and totem Pokémon from level" now

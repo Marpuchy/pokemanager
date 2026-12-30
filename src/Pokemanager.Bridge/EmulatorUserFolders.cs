@@ -85,8 +85,17 @@ public static class EmulatorUserFolders
         };
         return Process.GetProcesses()
             .Select(p => { try { return p.ProcessName; } catch (InvalidOperationException) { return ""; } })
-            .Where(n => prefixes.Any(prefix => n.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)))
+            .Where(n => IsEmulatorProcess(n, prefixes))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
     }
+
+    /// <summary>
+    /// Whether a process name is one of those emulators. Their room server (<c>citra-room</c>) is not: it plays no game
+    /// and holds no save, and counting it refused "Play in the emulator room" because of the very room it was to join
+    /// (2026-12-30, user), and kept the level cap pass waiting for an emulator that was already closed.
+    /// </summary>
+    public static bool IsEmulatorProcess(string name, IEnumerable<string> prefixes) =>
+        !name.EndsWith("-room", StringComparison.OrdinalIgnoreCase)
+        && prefixes.Any(prefix => name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase));
 }

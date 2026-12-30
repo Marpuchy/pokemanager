@@ -8,6 +8,16 @@ public sealed class EmulatorExecutablesTests : IDisposable
 
     public void Dispose() => Directory.Delete(dir, true);
 
+    [Theory]
+    [InlineData("citra-qt", true)]
+    [InlineData("citra", true)]
+    [InlineData("azahar", true)]
+    [InlineData("citra-room", false)]
+    [InlineData("azahar-room", false)]
+    [InlineData("chrome", false)]
+    public void TheRoomServerIsNotAnEmulatorRunning(string process, bool expected) =>
+        Assert.Equal(expected, EmulatorUserFolders.IsEmulatorProcess(process, ["citra", "azahar"]));
+
     [Fact]
     public void ConfigHints_ReadGameDirsRomsPathAndRecentFiles()
     {

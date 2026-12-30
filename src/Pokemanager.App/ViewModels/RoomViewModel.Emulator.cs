@@ -102,6 +102,20 @@ public sealed partial class RoomViewModel
             Say(string.Format(Strings.Emu_CloseEmulator, string.Join(", ", running)), error: true);
             return;
         }
+        // The host's room server is gone (closed from outside): the emulator would open and close at once, so open it again.
+        if (IsHost && emulatorServer is { IsRunning: false })
+        {
+            CloseEmulatorRoom();
+            // The room session closes and opens on its own thread.
+            for (int i = 0; i < 40 && session?.EmulatorRoom is not null; i++)
+                await Task.Delay(50);
+            await OpenEmulatorRoomAsync(quiet: false);
+            for (int i = 0; i < 40 && emulatorServer is not null && session?.EmulatorRoom is null; i++)
+                await Task.Delay(50);
+            if (session?.EmulatorRoom is not { } reopened)
+                return;
+            room = reopened;
+        }
         var candidates = await Task.Run(() => EmulatorPrograms(project));
         if (EmulatorRoomServer.LocateJoinProgram(candidates) is not { } program)
         {
